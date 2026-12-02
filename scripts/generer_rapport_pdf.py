@@ -40,7 +40,7 @@ def main(source=SOURCE, sortie=SORTIE):
     # Les liens vers des fichiers locaux deviennent du texte : dans le PDF, ils révéleraient
     # un chemin du PC et ne marcheraient pas ailleurs. Les liens web sont conservés.
     corps = re.sub(r'<a href="(?!https?:)[^"]*"[^>]*>(.*?)</a>', r"", corps, flags=re.S)
-    # <base> permet de résoudre les images relatives (figures/...)
+    # <base> permet de résoudre les chemins relatifs au document source
     html = (f"<!doctype html><html lang='fr'><head><meta charset='utf-8'>"
             f"<base href='{source.parent.as_uri()}/'><style>{CSS}</style></head><body>{corps}</body></html>")
 

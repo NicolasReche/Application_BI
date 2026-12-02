@@ -57,8 +57,6 @@ Statuts : 🟢 terminé · 🟡 en cours · ⚪ à faire
 | GALS | 1 711 | 1,58 % |
 | **Total** | **108 576** | **100 %** |
 
-![Nombre d'entreprises par caisse régionale](figures/code_cr_effectifs.png)
-
 **Analyse :** répartition déséquilibrée ; GRAA et GPVL regroupent 40,9 % des entreprises, et GRAA en compte environ 14 fois plus que GALS. Ces effectifs ne disent rien de la performance des caisses. Aucun nettoyage nécessaire à ce stade.
 
 ### R2. Synthèse univariée des autres variables (26/11/2026)
@@ -142,6 +140,22 @@ Seuil 5 % (10 % pour la loi de puissance). Un test peut rejeter une loi ; il ne 
 
 La loi de puissance suit la méthode de Clauset, Shalizi et Newman (2009), implémentée dans [`outils_univarie.py`](scripts/outils_univarie.py) (200 répétitions, version continue, x_min cherché sur une grille).
 
+### R4. Valeurs manquantes (26/11/2026)
+
+[Notebook](notebooks/analyse_valeurs_manquantes.ipynb)
+
+| Attribut | Manquants | Part | Constat principal |
+|---|---|---|---|
+| `chgt_dir` | 35 766 | 32,94 % | Lié à la forme juridique (V = 0,566) : manque pour 69,43 % des SAS |
+| `ca_export_FK` | 6 477 | 5,97 % | Lié à la forme juridique (V = 0,809) : manque pour 99,83 % des affaires personnelles |
+| `evo_risque` | 1 538 | 1,42 % | Manque souvent avec l'export (48,8 % des cas) |
+| `type_com` | 1 079 | 0,99 % | 94,4 % entre les lignes 50 000 et 71 000 |
+| `risque` | 936 | 0,86 % | 96,0 % entre les lignes 32 000 et 50 000 |
+
+- 13 attributs sont complets. 42 973 lignes (39,58 %) ont au moins un manquant.
+- Tout supprimer ferait perdre 4 075 des 11 213 rendez-vous.
+- `chgt_dir` et `ca_export_FK` ne sont pas manquants complètement au hasard ; MAR et MNAR ne peuvent pas être départagés avec ces données.
+
 ---
 
 ## 🧭 Décisions méthodologiques
@@ -159,6 +173,8 @@ La loi de puissance suit la méthode de Clauset, Shalizi et Newman (2009), impl�
 - Organisation de l'analyse univariée : un notebook par variable, [fonctions communes](scripts/outils_univarie.py) et [script de ré-exécution](scripts/executer_analyses.py), développés avec Claude Code (IA).
 - Ajout du type, de la loi et de tests statistiques aux 18 variables ; correction de la conclusion sur la loi de puissance d'`effectif` (Claude Code, IA).
 - Consigne : ajout, dans la partie univariée, des types de variables, des lois des variables catégorielles et des tests associés (rédigé avec Claude Code, IA).
+- Réorganisation : graphiques affichés un par un dans les notebooks, suppression du dossier d'images, sujet et consignes réunis dans `sujet_et_consignes/`.
+- Analyse des valeurs manquantes (notebook dédié) avec Claude Code (IA).
 - Analyse univariée des 17 autres variables (notebooks 02 à 18), générée, exécutée et interprétée avec Claude Code (IA).
 
 ---
@@ -167,5 +183,5 @@ La loi de puissance suit la méthode de Clauset, Shalizi et Newman (2009), impl�
 
 | Date | Ressource | Usage |
 |---|---|---|
-| 26/11/2026 | Claude Code (Anthropic) | Code, exécution et interprétation de l'analyse de `code_cr` ; fonctions communes et script de ré-exécution ; notebooks 02 à 18 et leurs interprétations ; tests statistiques et conclusions sur les lois |
+| 26/11/2026 | Claude Code (Anthropic) | Code, exécution et interprétation de l'analyse de `code_cr` ; fonctions communes et script de ré-exécution ; notebooks 02 à 18 et leurs interprétations ; tests statistiques et conclusions sur les lois ; analyse des valeurs manquantes |
 | 26/11/2026 | Clauset, Shalizi et Newman (2009), « Power-law distributions in empirical data », SIAM Review 51(4) | Méthode du test de loi de puissance |

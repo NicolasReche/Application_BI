@@ -9,7 +9,6 @@ import pandas as pd
 from scipy import stats
 
 RACINE = Path(__file__).resolve().parent.parent
-FIGURES = RACINE / "figures"
 COULEUR = "#1f4e79"
 
 
@@ -22,10 +21,9 @@ def _entier(n):
     return f"{n:,}".replace(",", " ")
 
 
-def _enregistrer(fig, nom):
+def _afficher(fig):
+    """Affiche la figure dans le notebook (aucun fichier image n'est créé)."""
     fig.tight_layout()
-    FIGURES.mkdir(exist_ok=True)
-    fig.savefig(FIGURES / f"{nom}.png", dpi=150)
     plt.show()
 
 
@@ -62,7 +60,7 @@ def tableau_categoriel(x, ordre=None):
     return tableau.astype({"effectif": int})
 
 
-def barres(x, titre, nom_axe, nom_figure, ordre=None):
+def barres(x, titre, nom_axe, ordre=None):
     """Diagramme en barres ; horizontal si les libellés sont longs."""
     effectifs = _effectifs(x, ordre)
     if len(effectifs) > 20:  # trop de modalités pour étiqueter chaque barre
@@ -74,7 +72,7 @@ def barres(x, titre, nom_axe, nom_figure, ordre=None):
         ax.set_ylabel("Nombre d'entreprises")
         ax.set_title(titre)
         ax.spines[["top", "right"]].set_visible(False)
-        _enregistrer(fig, nom_figure)
+        _afficher(fig)
         return
     horizontal =max(map(len, effectifs.index)) > 12
     etiquettes = [f"{_entier(n)} ({100 * n / len(x):.1f} %)" for n in effectifs]
@@ -95,7 +93,7 @@ def barres(x, titre, nom_axe, nom_figure, ordre=None):
     ax.bar_label(dessin, labels=etiquettes, padding=3, fontsize=9)
     ax.set_title(titre)
     ax.spines[["top", "right"]].set_visible(False)
-    _enregistrer(fig, nom_figure)
+    _afficher(fig)
 
 
 def concentration(x, seuil_rare=0.01):
@@ -283,64 +281,74 @@ def _classes(v, classes):
     return classes
 
 
-def distribution(x, titre, nom_axe, nom_figure, classes=50, log_effectifs=False):
-    """Histogramme, boîte à moustaches et QQ-plot (comparaison à la loi normale).
+def _figure(titre, nom_axe_x="", nom_axe_y="", taille=(10, 5.5)):
+    """Crée une figure avec un seul graphique."""
+    fig, ax = plt.subplots(figsize=taille)
+    ax.set_title(titre)
+    ax.set_xlabel(nom_axe_x)
+    ax.set_ylabel(nom_axe_y)
+    return fig, ax
+
+
+def distribution(x, titre, nom_axe, classes=50, log_effectifs=False):
+    """Trois graphiques affichés un par un : histogramme, boîte à moustaches, QQ-plot.
 
     Aucune valeur n'est retirée. `log_effectifs=True` rend visibles les classes rares.
     Le QQ-plot ne teste que la normalité ; les autres lois sont à examiner dans le notebook.
     """
     v = x.dropna()
-    fig, (a, b, c) = plt.subplots(1, 3, figsize=(15, 4.5))
-    a.hist(v, bins=_classes(v, classes), color=COULEUR, edgecolor="white")
+    fig, ax = _figure(f"{titre} : histogramme", nom_axe,
+                      "Nombre d'entreprises" + (" (échelle log)" if log_effectifs else ""))
+    ax.hist(v, bins=_classes(v, classes), color=COULEUR, edgecolor="white")
     if log_effectifs:
-        a.set_yscale("log")
-    a.set_title("Histogramme")
-    a.set_xlabel(nom_axe)
-    a.set_ylabel("Nombre d'entreprises" + (" (échelle log)" if log_effectifs else ""))
-    b.boxplot(v)
-    b.set_title("Boîte à moustaches")
-    b.set_ylabel(nom_axe)
-    b.set_xticks([])
-    stats.probplot(v, dist="norm", plot=c)
-    c.set_title("QQ-plot (loi normale)")
-    c.set_xlabel("Quantiles théoriques")
-    c.set_ylabel("Quantiles observés")
-    fig.suptitle(titre)
-    _enregistrer(fig, nom_figure)
+        ax.set_yscale("log")
+    _afficher(fig)
+
+    fig, ax = _figure(f"{titre} : boîte à moustaches", nom_axe, taille=(10, 3.8))
+    ax.boxplot(v, orientation="horizontal", widths=0.5)
+    ax.set_yticks([])
+    _afficher(fig)
+
+    fig, ax = _figure(f"{titre} : QQ-plot (loi normale)", taille=(8, 6))
+    stats.probplot(v, dist="norm", plot=ax)
+    ax.set_title(f"{titre} : QQ-plot (loi normale)")
+    ax.set_xlabel("Quantiles théoriques")
+    ax.set_ylabel("Quantiles observés")
+    _afficher(fig)
 
 
-def forme_distribution(x, titre, nom_axe, nom_figure):
+def forme_distribution(x, titre, nom_axe):
     """Aide à identifier le type de distribution (aucune donnée n'est modifiée).
 
-    1. Zoom entre les 1er et 99e centiles (affichage seulement).
-    2. log10 des valeurs strictement positives, comparé à une loi normale (test visuel du log-normal).
+    Trois graphiques affichés un par un :
+    1. zoom entre les 1er et 99e centiles (affichage seulement) ;
+    2. log10 des valeurs strictement positives, comparé à une loi normale (test visuel du log-normal) ;
     3. P(X >= x) en échelles log-log : une loi de puissance y dessine une droite (au moins dans la queue).
     """
     v = x.dropna()
     bas, haut = v.quantile([0.01, 0.99])
     positives = np.sort(v[v > 0].to_numpy(dtype=float))
     logs = np.log10(positives)
-    fig, (a, b, c) = plt.subplots(1, 3, figsize=(15, 4.5))
+
     centre = v[(v >= bas) & (v <= haut)]
-    a.hist(centre, bins=_classes(centre, 50), color=COULEUR, edgecolor="white")
-    a.set_title(f"Zoom P1–P99 ({100 * len(centre) / len(v):.1f} % des valeurs)")
-    a.set_xlabel(nom_axe)
-    a.set_ylabel("Nombre d'entreprises")
-    b.hist(logs, bins=50, density=True, color=COULEUR, edgecolor="white")
+    fig, ax = _figure(f"{titre} : zoom P1–P99 ({100 * len(centre) / len(v):.1f} % des valeurs)",
+                      nom_axe, "Nombre d'entreprises")
+    ax.hist(centre, bins=_classes(centre, 50), color=COULEUR, edgecolor="white")
+    _afficher(fig)
+
+    fig, ax = _figure(f"{titre} : log10 des valeurs > 0", f"log10({nom_axe})", "Densité")
+    ax.hist(logs, bins=50, density=True, color=COULEUR, edgecolor="white")
     grille = np.linspace(logs.min(), logs.max(), 300)
-    b.plot(grille, stats.norm.pdf(grille, logs.mean(), logs.std()), color="red", label="loi normale ajustée")
-    b.set_title("log10 des valeurs > 0")
-    b.set_xlabel(f"log10({nom_axe})")
-    b.set_ylabel("Densité")
-    b.legend(fontsize=8)
+    ax.plot(grille, stats.norm.pdf(grille, logs.mean(), logs.std()), color="red", label="loi normale ajustée")
+    ax.legend(fontsize=9)
+    _afficher(fig)
+
     valeurs, debut = np.unique(positives, return_index=True)
-    c.loglog(valeurs, 1 - debut / len(positives), ".", color=COULEUR, markersize=3)
-    c.set_title("P(X ≥ x), échelles log-log (valeurs > 0)")
-    c.set_xlabel(nom_axe)
-    c.set_ylabel("P(X ≥ x)")
-    fig.suptitle(titre)
-    _enregistrer(fig, nom_figure)
+    fig, ax = _figure(f"{titre} : P(X ≥ x), échelles log-log (valeurs > 0)", nom_axe, "P(X ≥ x)", taille=(8, 6))
+    ax.loglog(valeurs, 1 - debut / len(positives), ".", color=COULEUR, markersize=4)
+    _afficher(fig)
+
     exclues = int((v <= 0).sum())
-    print(f"Valeurs <= 0 absentes des graphiques 2 et 3 : {_entier(exclues)} ({100 * exclues / len(v):.1f} %)")
+    print(f"Valeurs <= 0 absentes des graphiques log10 et log-log : {_entier(exclues)} ({100 * exclues / len(v):.1f} %)")
     print(f"log10 des valeurs > 0 : asymétrie = {stats.skew(logs):.2f}, "
           f"aplatissement (excès) = {stats.kurtosis(logs):.2f}  (loi normale : 0 et 0)")

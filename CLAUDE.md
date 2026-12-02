@@ -6,9 +6,9 @@ Rapport vivant du projet : [`JOURNAL_ETUDE.md`](JOURNAL_ETUDE.md).
 Lire `JOURNAL_ETUDE.md` (au minimum « Point de reprise » et « Tableau d'avancement ») et reprendre à cet endroit.
 
 ## Consignes de travail
-Après toute modification de la consigne, régénérer son PDF : `python scripts/generer_rapport_pdf.py consignes/CONSIGNE_ANALYSE_VARIABLES.md consignes/CONSIGNE_ANALYSE_VARIABLES.pdf`.
+Après toute modification de la consigne, régénérer son PDF : `python scripts/generer_rapport_pdf.py sujet_et_consignes/CONSIGNE_ANALYSE_VARIABLES.md sujet_et_consignes/CONSIGNE_ANALYSE_VARIABLES.pdf`.
 
-Pour l'analyse des variables, suivre [`consignes/CONSIGNE_ANALYSE_VARIABLES.md`](consignes/CONSIGNE_ANALYSE_VARIABLES.md).
+Pour l'analyse des variables, suivre [`sujet_et_consignes/CONSIGNE_ANALYSE_VARIABLES.md`](sujet_et_consignes/CONSIGNE_ANALYSE_VARIABLES.md).
 
 ## Notebooks d'analyse univariée
 - Un par variable dans `notebooks/analyse_univariee/`, nommé `NN_variable.ipynb` (`NN` = position de la colonne dans le CSV), créé au fur et à mesure.
@@ -29,8 +29,8 @@ Dès qu'une étape produit quelque chose (résultat, graphique, décision, erreu
 ## Règles
 - N'écrire que des résultats réellement obtenus (code exécuté ou sortie fournie par l'étudiant). Marquer les hypothèses comme telles.
 - Ne pas effacer l'historique : si un résultat change après nettoyage, ajouter le nouveau et indiquer qu'il remplace l'ancien.
-- Les graphiques vont dans `figures/`, les scripts dans `scripts/`, avec des liens relatifs depuis le journal.
-- `DATA/` et `sujet/` restent intacts.
+- Les graphiques s'affichent un par un dans les notebooks : ne pas créer de dossier d'images ni de fichiers PNG. Les scripts vont dans `scripts/`, avec des liens relatifs depuis le journal.
+- `DATA/` et le sujet (`sujet_et_consignes/sujet_assurances.pdf`) restent intacts.
 - Organisation des dossiers : voir [`README.md`](README.md). Ranger chaque nouveau fichier dans le dossier correspondant.
 - Le journal est rédigé en français ; la langue des réponses suit la règle globale.
 - Rappel du sujet : seul le travail réalisé pendant les séances de l'ECUE est évalué.
