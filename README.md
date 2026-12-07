@@ -6,17 +6,18 @@
 | [`rapport/`](rapport/) | `Rapport_BI.pdf`, généré depuis le journal |
 | [`sujet_et_consignes/`](sujet_et_consignes/) | Sujet du projet et consignes de travail (Markdown et PDF) |
 | [`DATA/`](DATA/) | Données d'origine (**ne pas modifier**) |
-| [`notebooks/`](notebooks/) | Notebooks d'analyse (Python 3.13) ; `analyse_univariee/` : un notebook par variable ; `analyse_valeurs_manquantes.ipynb` |
+| [`notebooks/`](notebooks/) | Notebooks d'analyse (Python 3.13) ; `analyse_univariee/` : un notebook par variable ; `analyse_bivariee/cat_x_cat/` : méthode ([`METHODE.md`](notebooks/analyse_bivariee/cat_x_cat/METHODE.md)) et notebooks des paires catégorielle × catégorielle ; `analyse_valeurs_manquantes.ipynb` |
 | [`scripts/`](scripts/) | Scripts Python |
 | [`CLAUDE.md`](CLAUDE.md) | Règles de suivi pour l'assistant |
 
 ## Analyses
 - Un notebook par variable, nommé `NN_variable.ipynb`, où `NN` est la position de la colonne dans le CSV (`01_code_cr`, `02_dept`, …).
-- Calculs et graphiques communs : `scripts/outils_univarie.py`. Interprétation : dans chaque notebook.
+- Calculs et graphiques communs : `scripts/univarie/outils_univarie.py`. Interprétation : dans chaque notebook.
+- Analyse bivariée : calculs et graphiques communs dans `scripts/outils_bivarie.py` ; la méthode est décrite dans `notebooks/analyse_bivariee/cat_x_cat/METHODE.md`.
 - Tout ré-exécuter (tous les notebooks), depuis `Application_BI/` :
 
 ```powershell
-py -3.13 scripts/executer_analyses.py
+py -3.13 scripts/univarie/executer_analyses.py
 ```
 
 Les textes d'interprétation ne se mettent pas à jour : les relire si les chiffres changent.
@@ -25,6 +26,6 @@ Les textes d'interprétation ne se mettent pas à jour : les relire si les chiff
 Depuis le dossier `Application_BI/` :
 
 ```powershell
-python scripts/generer_rapport_pdf.py
-python scripts/generer_rapport_pdf.py sujet_et_consignes/CONSIGNE_ANALYSE_VARIABLES.md sujet_et_consignes/CONSIGNE_ANALYSE_VARIABLES.pdf
+python scripts/univarie/generer_rapport_pdf.py
+python scripts/univarie/generer_rapport_pdf.py sujet_et_consignes/CONSIGNE_ANALYSE_VARIABLES.md sujet_et_consignes/CONSIGNE_ANALYSE_VARIABLES.pdf
 ```
