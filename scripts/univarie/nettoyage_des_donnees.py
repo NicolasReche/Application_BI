@@ -210,20 +210,32 @@ def main() -> None:
                 cleaned_logs.append(f"- `{col}` : {n_err} valeurs hors [-1, 1] remplacées par tirage aléatoire.")
                 continue
 
-        # 2. Cas où le profil mentionne des NA : tirage aléatoire empirique (univarié)
+        # 2. Cas où le profil mentionne des NA :
+        #    - chgt_dir (manque fortement structuré MAR, 35 766 NA) -> 3ème modalité 'Non renseigné'
+        #    - autres variables (risque, type_com, evo_risque) -> tirage aléatoire empirique
         if "'Non renseigné'" in advice or "'Manquant'" in advice or col == "evo_risque":
             n_na = int(df[col].isna().sum())
             if n_na > 0:
                 before = df[col].copy()
-                valid_vals = df[col].dropna().to_numpy()
-                df.loc[df[col].isna(), col] = RNG.choice(valid_vals, size=n_na, replace=True)
-                action = "Imputation des NA par tirage aléatoire selon la loi empirique"
-                justification = (
-                    f"Remplacement des {n_na:,} valeurs manquantes ({n_na / len(df) * 100:.2f} %) "
-                    "par tirage aléatoire pondéré selon les fréquences observées (approche univariée, "
-                    "sans créer de modalité supplémentaire ni perdre de lignes)."
-                )
-                cleaned_logs.append(f"- `{col}` : {n_na} NA imputés par tirage aléatoire empirique.")
+                if col == "chgt_dir":
+                    df[col] = df[col].astype("object").fillna("Non renseigné")
+                    action = "Encodage des NA en 3ème modalité 'Non renseigné'"
+                    justification = (
+                        f"Manque fortement structuré (MAR, {n_na:,} NA soit {n_na / len(df) * 100:.1f} %) : "
+                        "isoler les valeurs manquantes dans une 3ème catégorie 'Non renseigné' préserve "
+                        "l'information sans supprimer de lignes ni biaiser les modalités '0' et '1'."
+                    )
+                    cleaned_logs.append(f"- `{col}` : {n_na} NA isolés en `'Non renseigné'`.")
+                else:
+                    valid_vals = df[col].dropna().to_numpy()
+                    df.loc[df[col].isna(), col] = RNG.choice(valid_vals, size=n_na, replace=True)
+                    action = "Imputation des NA par tirage aléatoire selon la loi empirique"
+                    justification = (
+                        f"Remplacement des {n_na:,} valeurs manquantes ({n_na / len(df) * 100:.2f} %) "
+                        "par tirage aléatoire pondéré selon les fréquences observées (approche univariée, "
+                        "sans créer de modalité supplémentaire ni perdre de lignes)."
+                    )
+                    cleaned_logs.append(f"- `{col}` : {n_na} NA imputés par tirage aléatoire empirique.")
 
                 save_variable_artifacts(
                     col,
