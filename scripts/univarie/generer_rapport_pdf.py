@@ -1,7 +1,7 @@
 # Génère rapport/Rapport_BI.pdf à partir de JOURNAL_ETUDE.md (ne pas éditer le PDF à la main).
 # Aide : script produit avec Claude Code (IA), 26/11/2026
-# Usage : python scripts/generer_rapport_pdf.py                      (rapport)
-#         python scripts/generer_rapport_pdf.py SOURCE.md SORTIE.pdf (autre document)
+# Usage : python scripts/univarie/generer_rapport_pdf.py                      (rapport)
+#         python scripts/univarie/generer_rapport_pdf.py SOURCE.md SORTIE.pdf (autre document)
 import re
 import sys
 import tempfile
@@ -10,7 +10,7 @@ from pathlib import Path
 from markdown_it import MarkdownIt
 from playwright.sync_api import sync_playwright
 
-RACINE = Path(__file__).resolve().parent.parent
+RACINE = Path(__file__).resolve().parent.parent.parent
 SOURCE = RACINE / "JOURNAL_ETUDE.md"
 SORTIE = RACINE / "rapport" / "Rapport_BI.pdf"
 
