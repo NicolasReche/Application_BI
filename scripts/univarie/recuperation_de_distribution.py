@@ -20,7 +20,7 @@ from pathlib import Path
 import pandas as pd
 
 NOTEBOOKS_DIR = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("../notebooks/analyse_univariee")
-OUTPUT_DIR = Path("../outputs")
+OUTPUT_DIR = Path("../outputs/univarie")
 
 
 def cell_source(cell: dict) -> str:

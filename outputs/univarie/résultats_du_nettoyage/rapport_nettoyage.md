@@ -9,7 +9,7 @@
 - `endettement` : 217 valeurs hors [-1, 1] remplacées par tirage aléatoire.
 - `evo_risque` : 1538 NA imputés par tirage aléatoire empirique.
 - `type_com` : 1079 NA imputés par tirage aléatoire empirique.
-- `chgt_dir` : 35766 NA encodés en `'Non renseigné'` (manque structuré MAR).
+- `chgt_dir` : 35766 NA imputés par tirage aléatoire empirique.
 
 ## Variables conservées sans modification
 - `code_cr` : conservée telle quelle (**Aucun nettoyage requis** : variable complète (0 `NA`) et sans anomalie de domaine....)

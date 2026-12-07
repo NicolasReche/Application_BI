@@ -23,7 +23,7 @@ from scipy.stats import chi2_contingency, trim_mean
 
 # --- CONFIGURATION ---
 CSV_PATH = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("../DATA/base_prospect.csv")
-OUTPUT_ROOT = Path("../outputs/résultats_analyses")
+OUTPUT_ROOT = Path("../outputs/univarie/résultats_analyses")
 
 NUMERIC_COLUMNS = [
     "effectif",

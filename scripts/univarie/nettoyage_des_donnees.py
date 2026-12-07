@@ -27,9 +27,9 @@ import pandas as pd
 
 CSV_PATH = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("../DATA/base_prospect.csv")
 CLEAN_DIR= Path("../DATA/cleaned")
-PROFILS_DIR = Path("../outputs/résultats_analyses")
-DISTRIB_CSV = Path("../outputs/synthese_distributions.csv")
-OUTPUT_DIR = Path("../outputs/résultats_du_nettoyage")
+PROFILS_DIR = Path("../outputs/univarie/résultats_analyses")
+DISTRIB_CSV = Path("../outputs/univarie/synthese_distributions.csv")
+OUTPUT_DIR = Path("../outputs/univarie/résultats_du_nettoyage")
 
 RNG = np.random.default_rng(42)
 
@@ -148,7 +148,8 @@ def save_variable_artifacts(
 
     # Graphique avant / après
     fig, axes = plt.subplots(1, 2, figsize=(11, 4.2))
-    if pd.api.types.is_numeric_dtype(after):
+    is_binary = after.dropna().nunique() <= 2
+    if pd.api.types.is_numeric_dtype(after) and not is_binary:
         axes[0].hist(before.dropna(), bins=40, color="#d9534f", alpha=0.8)
         axes[0].set_title(f"{var_name} — Avant")
         axes[0].set_xlabel(var_name)
@@ -209,31 +210,20 @@ def main() -> None:
                 cleaned_logs.append(f"- `{col}` : {n_err} valeurs hors [-1, 1] remplacées par tirage aléatoire.")
                 continue
 
-        # 2. Cas où le profil mentionne des NA :
-        #    - Si manque fortement structuré (MAR, ex: chgt_dir à 69,4 % sur les SAS) -> modalité 'Non renseigné'
-        #    - Sinon (faible taux de NA, possibilité d'oubli de saisie) -> tirage aléatoire empirique
+        # 2. Cas où le profil mentionne des NA : tirage aléatoire empirique (univarié)
         if "'Non renseigné'" in advice or "'Manquant'" in advice or col == "evo_risque":
             n_na = int(df[col].isna().sum())
             if n_na > 0:
                 before = df[col].copy()
-                if "mar" in advice.lower() and n_na > 5000:
-                    df[col] = df[col].astype("object").fillna("Non renseigné")
-                    action = "Encodage des NA en modalité dédiée 'Non renseigné'"
-                    justification = (
-                        "Manque fortement structuré (MAR) et volumineux : supprimer ces lignes "
-                        "ferait perdre trop d'observations, et imputer au hasard détruirait le signal."
-                    )
-                    cleaned_logs.append(f"- `{col}` : {n_na} NA encodés en `'Non renseigné'` (manque structuré MAR).")
-                else:
-                    valid_vals = df[col].dropna().to_numpy()
-                    df.loc[df[col].isna(), col] = RNG.choice(valid_vals, size=n_na, replace=True)
-                    action = "Imputation des NA par tirage aléatoire selon la loi empirique"
-                    justification = (
-                        f"Faible proportion de valeurs manquantes ({n_na:,} NA, soit {n_na / len(df) * 100:.2f} %), "
-                        "pouvant résulter d'oublis de saisie. Le tirage aléatoire pondéré par les fréquences "
-                        "observées complète la variable sans créer de modalité artificielle ni perdre de lignes."
-                    )
-                    cleaned_logs.append(f"- `{col}` : {n_na} NA imputés par tirage aléatoire empirique.")
+                valid_vals = df[col].dropna().to_numpy()
+                df.loc[df[col].isna(), col] = RNG.choice(valid_vals, size=n_na, replace=True)
+                action = "Imputation des NA par tirage aléatoire selon la loi empirique"
+                justification = (
+                    f"Remplacement des {n_na:,} valeurs manquantes ({n_na / len(df) * 100:.2f} %) "
+                    "par tirage aléatoire pondéré selon les fréquences observées (approche univariée, "
+                    "sans créer de modalité supplémentaire ni perdre de lignes)."
+                )
+                cleaned_logs.append(f"- `{col}` : {n_na} NA imputés par tirage aléatoire empirique.")
 
                 save_variable_artifacts(
                     col,
