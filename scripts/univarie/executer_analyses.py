@@ -1,6 +1,6 @@
 # Ré-exécute tous les notebooks du projet, à partir des fichiers d'origine.
 # Aide : script produit avec Claude Code (IA), 26/11/2026
-# Usage (Python 3.13), depuis Application_BI/ :  py -3.13 scripts/executer_analyses.py
+# Usage (Python 3.13), depuis Application_BI/ :  py -3.13 scripts/univarie/executer_analyses.py
 # Les textes d'interprétation ne sont pas mis à jour : les relire si les chiffres changent.
 import asyncio
 import sys
@@ -9,7 +9,7 @@ from pathlib import Path
 import nbformat
 from nbclient import NotebookClient
 
-DOSSIER = Path(__file__).resolve().parent.parent / "notebooks"
+DOSSIER = Path(__file__).resolve().parent.parent.parent / "notebooks"
 
 
 def main():
