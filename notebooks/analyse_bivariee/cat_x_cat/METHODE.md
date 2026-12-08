@@ -44,7 +44,7 @@ Dans l'ordre :
 |---|---|---|---|
 | 1 | **Table de contingence** | `table_contingence` | Les effectifs de chaque combinaison ; les cases vides ou minuscules |
 | 2 | **Profils en pourcentage** | `profils` (`sens="lignes"`) | La répartition de y **dans** chaque modalité de x. Si les lignes se ressemblent, il n'y a pas d'association |
-| 3 | **Graphique** | `carte_chaleur`, `barres_empilees` | La forme de la dépendance ; à confronter à la mesure |
+| 3 | **Graphique** | `carte_chaleur` | La forme de la dépendance ; à confronter à la mesure |
 | 4 | **Test du χ² d'indépendance** | `test_chi2` | La **significativité** (p-valeur) et la **validité du test** (conditions) |
 | 5 | **V de Cramér** | `test_chi2` (affiché) | La **force** de l'association, de 0 à 1 |
 | 6 | **Résidus standardisés** | `residus_standardises`, `carte_chaleur(mode="residus")` | **Où** se situe l'écart : quelles combinaisons sont plus ou moins fréquentes que prévu |
@@ -75,12 +75,7 @@ Chaque ligne est ramenée à 100 %. Pour `rdv`, c'est le **taux de rendez-vous**
 ### 4.4 V de Cramér
 V = √( χ² / (n × min(lignes − 1, colonnes − 1)) ), entre 0 (aucune association) et 1 (association parfaite).
 
-| Repère de Cohen | Faible | Moyenne | Forte |
-|---|---|---|---|
-| Pour w (= V × √k) | 0,1 | 0,3 | 0,5 |
-| Pour V, avec k = min(lignes, colonnes) − 1 | 0,1/√k | 0,3/√k | 0,5/√k |
-
-(à confirmer : la division par √k est la lecture de Cohen pour les tables plus grandes que 2 × 2.) La fonction affiche aussi un **V corrigé du biais** (Bergsma, 2013), utile quand la table a beaucoup de cases.
+Pas d'étiquette « faible » ou « fort » (décision du 07/12/2026) : V est lu tel quel et comparé entre paires. La fonction affiche aussi un **V corrigé du biais** (Bergsma, 2013), utile quand la table a beaucoup de cases.
 
 **V ne dit pas le sens** de l'association : pour le sens, lire les profils et les résidus.
 
@@ -117,7 +112,7 @@ Les 45 paires se répartissent en **6 types**, selon la nature des deux variable
 **Pourquoi des méthodes différentes ?**
 - Le **χ² et V ignorent l'ordre** : pour une variable ordinale, ils ratent un lien du type « plus le risque est faible, plus le taux baisse ». Les mesures de rang (Spearman, Kendall, gamma) et la tendance de Cochran-Armitage l'utilisent.
 - Pour une binaire, un **taux par modalité** est plus parlant qu'une table 2 × k.
-- Kruskal-Wallis, Cochran-Armitage, Kendall τ-b, gamma et les repères de ε² (0,01 faible ; 0,06 moyen ; 0,14 fort) ne figurent **pas** dans la consigne : ce sont des propositions **(à confirmer avec le cours)**. Le χ² et V restent la base.
+- Kruskal-Wallis, Cochran-Armitage, Kendall τ-b, gamma ne figurent **pas** dans la consigne : ce sont des propositions **(à confirmer avec le cours)**. Le χ² et V restent la base.
 
 ---
 
@@ -133,7 +128,7 @@ Toujours **indiquer le nombre de lignes utilisées** (affiché par `test_chi2`).
 
 ## 6. Beaucoup de paires : la correction de Bonferroni
 
-Tester 45 paires multiplie le risque d'un faux positif. `toutes_les_paires` fournit la p-valeur multipliée par le nombre de tests (`p_bonferroni`). En pratique, avec cet effectif, **presque toutes les p-valeurs sont minuscules** : classer les paires par **V** (la force), pas par p.
+Tester 45 paires multiplie le risque d'un faux positif. Correction de Bonferroni : comparer p à 0,05 / 45 ≈ 0,0011. En pratique, avec cet effectif, **presque toutes les p-valeurs sont minuscules** : classer les paires par **V** (la force), pas par p.
 
 ---
 
@@ -187,11 +182,8 @@ ob.analyser_paire(df["forme_jur_simpl"], df["rdv"])   # choisit la méthode selo
 | `test_chi2(x, y, ...)` | χ², ddl, p, V, V corrigé, conditions |
 | `test_2x2(x, y, ...)` | Rapport de cotes et Fisher (variables binaires) |
 | `taux_par_modalite(x, cible, ...)` | Taux, IC de Wilson et écart au taux global |
-| `toutes_les_paires(df, ...)` | Les 45 paires classées par V, avec Bonferroni |
 | `carte_chaleur(x, y, mode, ...)` | Effectifs, pourcentages ou résidus en couleurs |
-| `barres_empilees(x, y, ...)` | Répartition de y dans chaque modalité de x |
 | `barres_taux(x, cible, ...)` | Taux avec IC et taux global |
-| `carte_v(tableau)` | Matrice des V de Cramér |
 | `analyser(x, y, ...)` | Enchaîne table, profils, test, résidus et graphiques |
 | `paires_du_type(type_)` | Liste des paires d'un type |
 | `synthese_type(df, type_)` | Tableau de synthèse : une ligne par paire, avec la mesure propre au type |

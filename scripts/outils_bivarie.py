@@ -130,18 +130,6 @@ def residus_standardises(x, y, manquants="exclure", ordre_x=None, ordre_y=None):
 
 # ---------- Mesures et tests ----------
 
-def taille_effet(v, k):
-    """Qualificatif de la force d'association. k = min(lignes, colonnes) − 1. Repères de Cohen (0,1 / 0,3 / 0,5)
-    divisés par √k pour que la lecture ne dépende pas de la taille de la table."""
-    if v < 0.1 / np.sqrt(k):
-        return "négligeable"
-    if v < 0.3 / np.sqrt(k):
-        return "faible"
-    if v < 0.5 / np.sqrt(k):
-        return "moyenne"
-    return "forte"
-
-
 def _statistiques(t):
     """χ² d'indépendance et V de Cramér à partir d'une table d'effectifs (sans marges)."""
     n = t.values.sum()
@@ -157,7 +145,7 @@ def _statistiques(t):
     v_corrige = float(np.sqrt(phi2 / max(min(rc, cc) - 1, 1e-12)))
     part_faibles = float((attendus < 5).mean())
     return {"n": int(n), "lignes": r, "colonnes": c, "ddl": int(ddl), "chi2": float(chi2), "p": float(p),
-            "V": v, "V_corrige": v_corrige, "effet": taille_effet(v, k),
+            "V": v, "V_corrige": v_corrige,
             "part_attendus_inf_5": part_faibles, "attendu_min": float(attendus.min()),
             # règle de Cochran : au moins 80 % des effectifs attendus ≥ 5 et aucun < 1
             "conditions_ok": bool(part_faibles <= 0.2 and attendus.min() >= 1)}
@@ -171,7 +159,7 @@ def test_chi2(x, y, manquants="exclure", afficher=True):
         print("H0 : les deux variables sont indépendantes")
         print(f"Lignes utilisées : {ou._entier(res['n'])} (manquants : {manquants})")
         print(f"χ² = {res['chi2']:.1f} | ddl = {res['ddl']} | p-valeur = {res['p']:.3g}")
-        print(f"V de Cramér = {res['V']:.3f} (corrigé : {res['V_corrige']:.3f}) → association {res['effet']}")
+        print(f"V de Cramér = {res['V']:.3f} (corrigé : {res['V_corrige']:.3f})")
         print(f"Effectifs attendus < 5 : {100 * res['part_attendus_inf_5']:.1f} % des cases | minimum = {res['attendu_min']:.2f}")
         print("Conditions du χ² :", "respectées" if res["conditions_ok"] else
               "NON respectées (regrouper des modalités rares ou ne pas se fier à la p-valeur)")
@@ -223,20 +211,6 @@ def taux_par_modalite(x, cible, modalite_cible="1", manquants="exclure", ordre=N
     return res
 
 
-def toutes_les_paires(df, colonnes=None, manquants="exclure"):
-    """Teste toutes les paires de `colonnes` (par défaut les 10 catégorielles : 45 paires). Renvoie un tableau
-    trié par V décroissant, avec correction de Bonferroni (le risque de faux positifs croît avec le nombre de tests)."""
-    colonnes = list(colonnes) if colonnes is not None else CATEGORIELLES
-    lignes = []
-    for a, b in itertools.combinations(colonnes, 2):
-        res = _statistiques(croiser(df[a], df[b], manquants))
-        lignes.append({"x": a, "y": b, **{k: res[k] for k in
-                       ("n", "ddl", "chi2", "p", "V", "V_corrige", "effet", "conditions_ok")}})
-    tableau = pd.DataFrame(lignes)
-    tableau["p_bonferroni"] = (tableau["p"] * len(tableau)).clip(upper=1)
-    return tableau.sort_values("V", ascending=False).reset_index(drop=True)
-
-
 # ---------- Graphiques (un par appel, aucun fichier image n'est créé) ----------
 
 def carte_chaleur(x, y, mode="pourcentage_lignes", manquants="exclure", ordre_x=None, ordre_y=None, titre=None):
@@ -273,19 +247,6 @@ def carte_chaleur(x, y, mode="pourcentage_lignes", manquants="exclure", ordre_x=
     ou._afficher(fig)
 
 
-def barres_empilees(x, y, manquants="exclure", ordre_x=None, ordre_y=None, titre=None):
-    """Barres horizontales empilées à 100 % : répartition de y dans chaque modalité de x."""
-    p = profils(x, y, "lignes", manquants, ordre_x, ordre_y)
-    fig, ax = plt.subplots(figsize=(10, min(max(4, 0.45 * len(p) + 2), 24)))
-    p.iloc[::-1].plot(kind="barh", stacked=True, ax=ax, colormap="viridis", width=0.8)
-    ax.set_xlim(0, 100)
-    ax.set_xlabel(f"Répartition de {y.name} (%)")
-    ax.set_ylabel(x.name)
-    ax.legend(title=y.name, bbox_to_anchor=(1.01, 1), loc="upper left", fontsize=8)
-    ax.set_title(titre or f"Répartition de {y.name} selon {x.name}")
-    ou._afficher(fig)
-
-
 def barres_taux(x, cible, modalite_cible="1", manquants="exclure", titre=None, ordre=None):
     """Taux de `cible` = modalite_cible par modalité de x, avec intervalle de confiance, et taux global en pointillés."""
     t = taux_par_modalite(x, cible, modalite_cible, manquants, ordre)
@@ -303,26 +264,6 @@ def barres_taux(x, cible, modalite_cible="1", manquants="exclure", titre=None, o
     ou._afficher(fig)
 
 
-def carte_v(tableau, titre="V de Cramér entre variables catégorielles"):
-    """Matrice des V de Cramér à partir du résultat de `toutes_les_paires`."""
-    noms = sorted(set(tableau["x"]) | set(tableau["y"]), key=lambda n: CATEGORIELLES.index(n) if n in CATEGORIELLES else 99)
-    m = pd.DataFrame(np.nan, index=noms, columns=noms)
-    for _, r in tableau.iterrows():
-        m.loc[r["x"], r["y"]] = m.loc[r["y"], r["x"]] = r["V"]
-    fig, ax = plt.subplots(figsize=(9, 7))
-    image = ax.imshow(m.values, cmap="Blues", vmin=0, vmax=1)
-    ax.set_xticks(range(len(noms)), noms, rotation=45, ha="right")
-    ax.set_yticks(range(len(noms)), noms)
-    for i in range(len(noms)):
-        for j in range(len(noms)):
-            if not np.isnan(m.values[i, j]):
-                ax.text(j, i, f"{m.values[i, j]:.2f}", ha="center", va="center", fontsize=8,
-                        color="white" if m.values[i, j] > 0.5 else "black")
-    fig.colorbar(image, ax=ax, shrink=0.8)
-    ax.set_title(titre)
-    ou._afficher(fig)
-
-
 def analyser(x, y, manquants="exclure", ordre_x=None, ordre_y=None):
     """Analyse complète d'une paire : table, profils, test, résidus, puis graphiques (un par un)."""
     print(f"=== {x.name} × {y.name} ===\n")
@@ -334,7 +275,6 @@ def analyser(x, y, manquants="exclure", ordre_x=None, ordre_y=None):
     res = test_chi2(x, y, manquants)
     carte_chaleur(x, y, "pourcentage_lignes", manquants, ordre_x, ordre_y)
     carte_chaleur(x, y, "residus", manquants, ordre_x, ordre_y)
-    barres_empilees(x, y, manquants, ordre_x, ordre_y)
     return res
 
 
@@ -477,7 +417,6 @@ def test_kruskal(x_nominale, y_ordinale, manquants="exclure", afficher=True):
     if afficher:
         print(f"H0 : {y_ordinale.name} est distribuée de la même façon dans toutes les modalités de {x_nominale.name}")
         print(f"H = {h:.1f} | ddl = {len(groupes) - 1} | p-valeur = {p:.3g} | ε² = {eps2:.4f}")
-        print("Repères usuels de ε² (à confirmer) : 0,01 faible ; 0,06 moyen ; 0,14 fort")
     return {"H": float(h), "p": float(p), "epsilon2": eps2, "resume": resume.sort_values("rang moyen", ascending=False)}
 
 
@@ -513,7 +452,7 @@ def risque_relatif(x, y, modalite_cible="1", manquants="exclure", afficher=True)
 
 
 def analyser_nominale_nominale(x, y, manquants="exclure"):
-    """Nominale × nominale : table, profils, χ², V de Cramér, résidus, cartes de chaleur et barres empilées."""
+    """Nominale × nominale : table, profils, χ², V de Cramér, résidus, cartes de chaleur (pourcentages et résidus)."""
     return analyser(x, y, manquants)
 
 
@@ -529,7 +468,7 @@ def analyser_nominale_ordinale(x_nominale, y_ordinale, manquants="exclure"):
     kw = test_kruskal(x_nominale, y_ordinale, manquants)
     print("\nRang de", y_ordinale.name, "selon", x_nominale.name, "(1 = première modalité de l'ordre) :")
     print(kw["resume"].to_string())
-    barres_empilees(x_nominale, y_ordinale, manquants, None, ordre_y)
+    carte_chaleur(x_nominale, y_ordinale, "pourcentage_lignes", manquants, None, ordre_y)
     carte_chaleur(x_nominale, y_ordinale, "residus", manquants, None, ordre_y)
     return {"chi2": res, "kruskal": {k: v for k, v in kw.items() if k != "resume"}}
 
@@ -565,6 +504,7 @@ def analyser_binaire_ordinale(x_ordinale, y_binaire, modalite_cible="1", manquan
     print(f"Kendall τ-b = {tau.statistic:.4f} (p = {tau.pvalue:.3g}) | Spearman ρ = {rho.statistic:.4f} (p = {rho.pvalue:.3g})")
     print()
     res = test_chi2(x_ordinale, y_binaire, manquants)
+    carte_chaleur(x_ordinale, y_binaire, "pourcentage_lignes", manquants, ordre, None)
     barres_taux(x_ordinale, y_binaire, modalite_cible, manquants, ordre=ordre)
     return {"chi2": res, "tendance": tendance, "kendall_tau_b": float(tau.statistic), "spearman": float(rho.statistic)}
 
@@ -601,6 +541,7 @@ def analyser_binaire_binaire(x, y, manquants="exclure"):
     rc = test_2x2(x, y, manquants)
     print()
     res = test_chi2(x, y, manquants)
+    carte_chaleur(x, y, "pourcentage_lignes", manquants)
     barres_taux(x, y, "1", manquants)
     return {"chi2": res, "risque_relatif": rr, "cotes": rc}
 
@@ -645,7 +586,7 @@ def synthese_type(df, type_, manquants="exclure"):
     for a, b in paires_du_type(type_):
         x, y = _orienter(df[a], df[b])
         res = _statistiques(croiser(x, y, manquants))
-        ligne = {"x": x.name, "y": y.name, "n": res["n"], "V": round(res["V"], 3), "effet": res["effet"],
+        ligne = {"x": x.name, "y": y.name, "n": res["n"], "V": round(res["V"], 3),
                  "p_chi2": res["p"], "conditions_chi2": res["conditions_ok"]}
         if type_ == "nominale × ordinale":
             k = test_kruskal(x, y, manquants, afficher=False)

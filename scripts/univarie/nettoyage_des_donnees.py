@@ -183,6 +183,13 @@ def main() -> None:
     cleaned_logs: list[str] = []
     skipped_logs: list[str] = []
 
+    # Ajouts du 08/12/2026 (demande de l'étudiant), sans toucher aux tirages du binôme :
+    # - doublons exacts repérés sur les données brutes, mais retirés seulement à la fin,
+    #   pour que les tirages de risque, evo_risque, type_com et endettement restent identiques ;
+    # - trace des ca_export_FK manquants, relevée avant imputation.
+    doublon = df.duplicated()
+    export_manquant = df["ca_export_FK"].isna().astype(int)
+
     for col in df.columns:
         advice = get_cleaning_advice(col)
         distrib_info = get_distribution_info(col, distrib_df)
@@ -209,6 +216,38 @@ def main() -> None:
                 )
                 cleaned_logs.append(f"- `{col}` : {n_err} valeurs hors [-1, 1] remplacées par tirage aléatoire.")
                 continue
+
+        # 1 bis. ca_export_FK (08/12/2026) : manquants tirés parmi les valeurs observées valides,
+        #        calculé sur les lignes conservées et avec un générateur séparé (graine 43)
+        if col == "ca_export_FK" and df[col].isna().any():
+            before = df[col].copy()
+            unique = df.loc[~doublon]
+            na = unique[col].isna()
+            n_na = int(na.sum())
+            valid = unique.loc[(unique[col] >= 0) & (unique[col] <= unique["ca_total_FL"]), col].to_numpy()
+            rng = np.random.default_rng(43)  # générateur séparé : les tirages des autres colonnes ne changent pas
+            plafond = unique.loc[na, "ca_total_FL"].clip(lower=0).to_numpy()
+            tirage = rng.choice(valid, size=n_na)
+            while (trop := tirage > plafond).any():  # pas d'export supérieur au chiffre d'affaires
+                tirage[trop] = rng.choice(valid, size=int(trop.sum()))
+            df.loc[na[na].index, col] = tirage
+            part_ap = (unique.loc[na, "forme_jur_simpl"] == "Affaire personnelle").mean() * 100
+            # (les doublons gardent leur NA : ils sont retirés à la fin)
+            save_variable_artifacts(
+                col,
+                before.loc[~doublon],
+                df.loc[~doublon, col],
+                action="Imputation des NA par tirage aléatoire selon la loi empirique des valeurs valides",
+                justification=(
+                    f"Remplacement des {n_na:,} valeurs manquantes ({n_na / int((~doublon).sum()) * 100:.2f} %) par tirage parmi "
+                    "les valeurs observées comprises entre 0 et le CA total, sans dépasser le CA total de la ligne. "
+                    f"Limite : le manque n'est pas réparti au hasard ({part_ap:.0f} % des manques sont des affaires "
+                    "personnelles) ; la colonne ca_export_FK_manquant en garde la trace."
+                ),
+                n_modified=n_na,
+            )
+            cleaned_logs.append(f"- `{col}` : {n_na} NA imputés par tirage aléatoire empirique.")
+            continue
 
         # 2. Cas où le profil mentionne des NA :
         #    - chgt_dir (manque fortement structuré MAR, 35 766 NA) -> 3ème modalité 'Non renseigné'
@@ -249,6 +288,14 @@ def main() -> None:
 
         # 3. Aucun nettoyage requis / ne pas supprimer
         skipped_logs.append(f"- `{col}` : conservée telle quelle ({advice[:100]}...)")
+
+    df["ca_export_FK_manquant"] = export_manquant
+    cleaned_logs.append(f"- `ca_export_FK_manquant` : colonne ajoutée ({int(export_manquant[~doublon].sum())} lignes à 1).")
+
+    # Doublons exacts (sur les 18 colonnes d'origine) : retirés en dernier
+    n_doublons = int(doublon.sum())
+    df = df.loc[~doublon].reset_index(drop=True)
+    cleaned_logs.append(f"- Doublons exacts : {n_doublons} lignes supprimées (repérées sur les données brutes).")
 
     # Sauvegarde de la base nettoyée
     cleaned_csv = CLEAN_DIR / "base_prospect_nettoyee.csv"
