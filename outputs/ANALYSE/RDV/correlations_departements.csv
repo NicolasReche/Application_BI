@@ -1,0 +1,9 @@
+﻿indicateur,description,spearman_rho,p_value
+n,Volume de prospects (densité économique),-0.7226,1.9016116135017534e-15
+ca_median,CA total médian,-0.52,2.074490105792124e-07
+pct_chgt_dir_nr,% chgt_dir Non renseigné,-0.4393,1.8537485138211063e-05
+pct_ca_export,% d'entreprises exportatrices,-0.4098,7.33467722742928e-05
+effectif_median,Effectif médian,-0.3404,0.0011754322347326553
+age_median,Âge médian des entreprises,-0.2036,0.05714286356358033
+endettement_median,Endettement médian,-0.1592,0.1383604489899192
+pct_chgt_dir_1,% avec changement de direction,,
