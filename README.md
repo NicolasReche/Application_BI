@@ -7,6 +7,7 @@
 | [`sujet_et_consignes/`](sujet_et_consignes/) | Sujet du projet et consignes de travail (Markdown et PDF) |
 | [`DATA/`](DATA/) | Données d'origine (**ne pas modifier**) ; `cleaned/` : fichier nettoyé (`base_prospect_nettoyee.csv`, produit par `scripts/univarie/nettoyage_des_donnees.py`) et classeur `base_prospect_propre.xlsx` (données propres, traitements par variable, points à savoir ; produit par `py -3.13 scripts/univarie/exporter_base_propre.py`) |
 | [`notebooks/`](notebooks/) | Notebooks d'analyse (Python 3.13) ; `analyse_univariee/` : un notebook par variable ; `analyse_bivariee/cat_x_cat/` : méthode ([`METHODE.md`](notebooks/analyse_bivariee/cat_x_cat/METHODE.md)) et notebooks des paires catégorielle × catégorielle (`07_synthese_globale.ipynb` rassemble l'essentiel) ; `analyse_valeurs_manquantes.ipynb` ; `clustering/01_typologie.ipynb` : profils d'entreprises (fonctions dans `scripts/outils_clustering.py`) |
+| [`ressources/`](ressources/) | Fichiers externes (hors `DATA/`) ; `cartes/departements-version-simplifiee.geojson` : contours des départements (dépôt public « france-geojson », IGN / Etalab), téléchargé le 10/12/2026 pour la carte de `clustering/01_typologie.ipynb` |
 | [`scripts/`](scripts/) | Scripts Python |
 | [`CLAUDE.md`](CLAUDE.md) | Règles de suivi pour l'assistant |
 

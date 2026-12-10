@@ -6,11 +6,11 @@
 
 ## 📍 Point de reprise
 
-- **Dernière mise à jour :** 08/12/2026
+- **Dernière mise à jour :** 10/12/2026 (page Notion « Analyses bivariées » : catégorielle × catégorielle remplie ; les deux autres sous-pages restent « À traiter. » ; écart R8 à résoudre en relançant les notebooks)
 - **Où on en est :** analyse univariée réalisée pour les 18 variables ; interprétations à relire.
 - **Jeu de données propre (08/12/2026, R13) :** `DATA/cleaned/base_prospect_propre.xlsx` (nettoyage du binôme + doublons retirés + `ca_export_FK` complété), à relire avec la feuille `a_savoir`.
-- **Typologie (08/12/2026) :** première version exécutée ([notebook](notebooks/clustering/01_typologie.ipynb), R10), à relire et à valider.
-- **Prochaine action :** relire la typologie R10, puis la classification supervisée interprétable ; relire les analyses, confirmer les définitions douteuses ; relire les 45 interprétations paire par paire et valider les propositions de traitement de R8 (catégoriel × catégoriel), puis numérique × numérique et catégorielle × numérique.
+- **Typologie (08/12/2026) :** vérifiée, comparaison K-means / CAH et robustesse ajoutées ([notebook](notebooks/clustering/01_typologie.ipynb), R14, R16 puis R17 : rang seulement sur les variables asymétriques, notebook recentré sur le sujet) ; à relire et à valider (choix de K-means comme référence, k = 3).
+- **Prochaine action :** relire la typologie (R17), puis la classification supervisée interprétable ; relire les analyses, confirmer les définitions douteuses ; relire les 45 interprétations paire par paire et valider les propositions de traitement de R8 (catégoriel × catégoriel), puis numérique × numérique et catégorielle × numérique.
 
 ---
 
@@ -26,7 +26,7 @@ Statuts : 🟢 terminé · 🟡 en cours · ⚪ à faire
 | 2. Nettoyage | Traitement des valeurs manquantes et erronées | ⚪ |
 | | Réitération de l'exploration | ⚪ |
 | 3. Rendez-vous | Taux de pénétration et cartes | ⚪ |
-| 4. Typologie | Clustering et profils | 🟡 (K-means et CAH, 3 profils, croisés avec `rdv`, `code_cr`, `dept` ; à relire) |
+| 4. Typologie | Clustering et profils | 🟡 (K-means et CAH, 3 profils caractérisés pour les deux méthodes, croisés avec `rdv`, `code_cr`, `dept`, robustesse testée (R14, R16) ; à relire) |
 | 5. Prédiction | Prédiction de `rdv` et du profil | ⚪ |
 | 6. Implémentation | Script(s) exécutant tout le traitement | ⚪ |
 
@@ -307,6 +307,49 @@ Source : [script de nettoyage](scripts/univarie/nettoyage_des_donnees.py), [scri
 
 ---
 
+### R14. Typologie : vérification, comparaison K-means / CAH et robustesse des profils (08/12/2026)
+
+Source : [`01_typologie.ipynb`](notebooks/clustering/01_typologie.ipynb) (sections 5 et 8 ajoutées), [`outils_clustering.py`](scripts/outils_clustering.py) (`caracteriser`, `cote_a_cote`, `accord`, `robustesse`), base finale de 108 521 lignes. Complète R13 (les chiffres de la partition de référence sont inchangés).
+
+- **Vérification :** tous les chiffres du texte correspondent aux sorties. Corrigé : « 13 combinaisons absentes » → **13 lignes dans 3 combinaisons** ; profil 1 renommé « faible risque, bonne santé financière » (« indépendantes » était trompeur : 66,0 % sans actionnaire contre 75,9 % dans le profil 2) ; qualificatif « accord moyen » retiré ; dendrogramme et nuage de points désormais commentés (les deux premiers axes ne portent que 17 % et 14 % de la variance).
+- **Dendrogramme :** la dernière fusion (hauteur ≈ 161) sépare deux familles ; les coupures en 3 et 4 groupes sont presque à la même hauteur (110 et 108).
+- **Profils CAH contre K-means :** le profil 2 concorde (petites SARL sans actionnaire, risque élevé ; rdv 13,1 % et 13,7 %), le profil 1 aussi (93,3 % et 97,7 % en classe « 14 »). Divergence : la CAH coupe d'abord par le risque (son profil 3 : 4,1 % en « 14 », 51,0 % détenues par une entreprise), K-means par la taille et le groupe (son profil 3 : 44,2 % en « 14 », 69,1 % détenues par une entreprise).
+- **CAH sur 3 autres échantillons de 10 000 :** 69,7 % à 89,1 % de même profil que la CAH de référence (ARI 0,40 à 0,74), 82,9 % à 87,0 % avec K-means (ARI 0,59 à 0,67), au lieu de 72,9 % ; la divergence tient donc en bonne partie à l'échantillon. Taux de rdv : profil 2 de 12,81 % à 13,46 %, profil 3 de 7,20 % à 7,63 %.
+- **Robustesse (K-means, k = 3, accord avec la référence) :** + `chgt_dir` 95,8 % (ARI 0,88) ; sans `exporte` 92,9 % (0,81) ; `exporte` « inconnu » si tiré au sort 98,0 % (0,94) ; `risque` en classes sans ordre 86,5 % (0,64) ; sans ACP 99,1 % (0,97) ; poids par indicatrice 58,7 % (0,23, groupes formés sur l'export) ; numériques sans rangs 47,1 % (0,10, un groupe de 35 très grandes entreprises).
+- **Taux de rdv :** dans les 5 variantes proches et le contrôle, ordre profil 2 > 1 > 3 (12,96–13,23 % ; 10,36–11,06 % ; 6,90–7,09 %). IC de Wilson de la référence disjoints (12,74–13,43 % ; 10,09–10,71 % ; 6,74–7,29 %). Avec un poids par indicatrice, le groupe des petites SARL sans actionnaire reste en tête (13,59 % contre 7,9 %).
+
+**Interprétation :** l'ordre « petites structures indépendantes au risque élevé en tête, grandes entreprises de groupe en dernier » tient à tous les choix testés ; seule la place du profil 1 face au profil 3 dépend de la préparation et de la méthode. **Limites :** une seule graine pour K-means par variante ; CAH non refaite sur les variantes ; l'explication de la domination de l'export avec un poids par indicatrice est une hypothèse ; k = 3 non remis en cause (aucun critère ne désigne un autre k, la CAH suggérerait plutôt 2 familles).
+
+### R15. Typologie : préparation des variables et ACP rendues visibles (09/12/2026)
+
+Source : [`01_typologie.ipynb`](notebooks/clustering/01_typologie.ipynb) (section 1 complétée, 52 cellules, relancé sans erreur, aucun fichier image), [`outils_clustering.py`](scripts/outils_clustering.py) (`regrouper_rares`, utilisée par `preparer`, résultats inchangés). Demande de l'étudiant.
+
+- **Avant / après :** tableau (minimum, médiane, maximum, asymétrie) et 18 histogrammes (avant coupé aux percentiles 1 % et 99 %, après). L'asymétrie passe de 54 à 156 pour `effectif`, `ca_total_FL`, `ratio_benef`, `evo_benefice` et `evo_effectif` à environ 0 ; `evo_effectif` et `evo_risque` gardent un palier (beaucoup de 0 : médiane −0,28, asymétrie 1,00 pour `evo_risque`).
+- **Nominales :** tableau des 30 modalités avec leur part ; seule `forme_jur_simpl` perd des modalités (3 de moins de 1 %). 14 variables → 37 colonnes (9 numériques, 28 indicatrices) ; trois entreprises montrées avant et après.
+- **ACP :** graphique de la variance par composante et de la variance cumulée avec la barre des 80 % ; 10 composantes = 77,8 %, **11 = 80,8 %** (gardées). Composante 1 (17,2 %) : taille ; composante 2 (13,9 %) : rentabilité et risque ; composante 3 (9,8 %) : endettement, âge, évolution de l'effectif (lecture des coefficients).
+
+### R16. Typologie : le rang seulement sur les variables asymétriques ; notebook allégé (09/12/2026)
+
+Source : [`01_typologie.ipynb`](notebooks/clustering/01_typologie.ipynb) (51 cellules, relancé sans erreur, 15 figures, aucun fichier image), [`outils_clustering.py`](scripts/outils_clustering.py) (`variables_a_rang`, `preparer(rangs="auto")`). **Remplace les chiffres de typologie de R14 et R15** (ces blocs restent pour l'historique). Décision de l'étudiant ; seuil proposé par Claude Code.
+
+- **Préparation :** rang (puis centrage-réduction) pour les 5 numériques dont |asymétrie| > 10 : `effectif`, `ca_total_FL`, `ratio_benef`, `evo_benefice`, `evo_effectif` (asymétrie 54 à 156) ; centrage-réduction seul pour `age`, `endettement`, `evo_risque`, `risque_rang` (asymétrie < 1). Sans le rang : valeur la plus extrême à 116–190 écarts-types, 97,6 % à 100 % des entreprises entre ±1 écart-type, 10 entreprises portent 99,6 % de la variance de `ratio_benef`. Le seuil 10 est arbitraire (tout seuil entre 1 et 50 donne le même partage). 37 colonnes, 11 composantes (80,8 %).
+- **Choix de k :** silhouette 0,113 (k = 3), stabilité ARI 0,975, plus petit groupe 30,5 % ; k = 3 gardé (pas de coude, aucun autre k ne ressort).
+- **Profils K-means (numérotés par taille) :** 1 = faible risque, bonne santé (36,2 %, 78,2 % en classe « 14 », rdv 11,20 %) ; 2 = plus grandes, groupe, exportatrices (33,3 %, 45 salariés, rdv 6,89 %) ; 3 = petites structures au risque plus élevé (30,5 %, 3,7 % en « 14 », 11,6 % d'affaires personnelles, rdv 12,92 %). **La numérotation des profils 2 et 3 est inversée par rapport à R14.**
+- **K-means / CAH :** 76,6 % de même profil (ARI 0,437) ; la CAH coupe d'abord selon l'export (95,4 % d'exportatrices dans son profil 2) ; sur 3 autres échantillons, 67,3 à 82,9 % d'accord avec la CAH de référence, 76,1 à 84,6 % avec K-means ; rdv CAH 10,33 / 7,86 / 12,73 %.
+- **Robustesse :** `chgt_dir` 95,4 %, sans `exporte` 92,7 %, export « inconnu » 97,4 %, risque sans ordre 91,8 %, sans ACP 98,7 %, rang sur toutes les numériques 87,3 % (ARI 0,66), poids par indicatrice 53,1 %, aucun rang 49,9 % (35 très grandes entreprises isolées). Ordre des rdv profil 3 > 1 > 2 dans toutes les variantes proches.
+- **Caisses et départements :** V = 0,136 (caisse), 0,171 (département), 0,082 (rdv) ; aucun profil homogène ; GALS à 64,6 % dans le profil 2, GOC à 46,2 % dans le profil 3.
+- **Notebook allégé à la demande de l'étudiant :** suppression des tableaux redondants (tableau min/médiane/max avant-après, liste des 30 modalités, trois entreprises témoins, variance par composante) ; restent les graphiques avant/après (avec rang et sans rang), l'ACP avec la barre des 80 % et les trois courbes d'inertie, de silhouette et d'ARI (le tableau des critères, redondant, est supprimé).
+
+### R17. Typologie : notebook recentré sur le bloc du sujet (09/12/2026)
+
+Source : [`01_typologie.ipynb`](notebooks/clustering/01_typologie.ipynb) (38 cellules, relancé sans erreur, 12 figures, aucun fichier image). Demande de l'étudiant : ne garder que ce qui répond à la question du sujet (au moins deux méthodes comparées, profils caractérisés, répartition de `code_cr`, `dept` et `rdv`, homogénéité), de façon concise pour un exposé oral. **Aucun chiffre ne change** : les résultats de R16 restent valables.
+
+- **Parties 1 et 2 :** tableau des critères de k remplacé par un graphique à trois courbes (inertie, silhouette, ARI ; Davies-Bouldin et part du plus petit groupe retirés à la demande de l'étudiant) ; tableaux redondants supprimés.
+- **Suite :** un seul tableau côte à côte K-means / CAH pour caractériser les profils (section 4, qui remplace les anciennes sections 4 et 5) ; graphiques en barres limités à `risque`, `forme_jur_simpl`, `actionnaire`, `activite` (`type_com` et `chgt_dir` retirés, sans différence utile) ; tableaux de médianes, de moyennes et de taux de rdv par méthode supprimés (déjà dans le tableau côte à côte ou le graphique).
+- **Retirés du notebook (résultats conservés dans R14 et R16, journal) :** la CAH refaite sur trois autres échantillons (67 à 83 % d'accord entre échantillons) et toute la section de robustesse aux choix de préparation (7 variantes). Ce sont des vérifications, pas une demande du sujet ; les fonctions restent dans `outils_clustering.py`.
+
+---
+
 ## 🧭 Décisions méthodologiques
 
 | Date | Décision | Justification | Alternative écartée |
@@ -314,6 +357,9 @@ Source : [script de nettoyage](scripts/univarie/nettoyage_des_donnees.py), [scri
 | 07/12/2026 | **Pas d'étiquette « effet »** (négligeable, faible, moyenne, forte) : on cite V et on le compare entre paires (décision de l'étudiant). Les qualificatifs de ce type écrits plus haut, notamment en R8, sont retirés | Non demandé par la consigne, seuils conventionnels, lecture trompeuse (`dept` × `type_com` classée « forte » alors que le département ne permet guère de deviner le type de commune : 66,5 % → 67,8 % de bonnes réponses) | Repères de Cohen divisés par √k |
 | 07/12/2026 | Sélection des associations : filtre χ² (p < 0,05 / 45), classement par V, lecture des profils et résidus, sans seuil de V (démarche demandée par l'étudiant, ajustements proposés par Claude Code) | Avec 108 576 lignes le filtre élimine peu ; un seuil de V écarterait toutes les paires avec `rdv` (V < 0,10) | Seuil de p à 0,05 sans correction ; ne garder que les V élevés |
 | 08/12/2026 | Typologie : variables numériques transformées par rangs, même poids par variable, ACP 80 %, `chgt_dir` écarté, `exporte` oui/non ; K-means et CAH de Ward (échantillon de 10 000) ; k = 3 (proposé par Claude Code, à valider) | Insensible aux valeurs extrêmes ; manque de `chgt_dir` lié à la forme juridique ; k = 3 stable et lisible | Standardisation simple ; k = 7 (stable mais moins lisible) |
+| 08/12/2026 | Typologie : K-means comme partition de référence, la CAH servant de comparaison ; k = 3 gardé (**proposé par Claude Opus, à valider par l'étudiant**, R14) | K-means est appris sur toutes les entreprises et stable (ARI 0,981) ; la CAH change avec son échantillon (ARI 0,40 à 0,74 entre échantillons) ; les conclusions sur `rdv` tiennent aux variantes de préparation | Prendre la CAH comme référence ; k = 2 (suggéré par le dendrogramme, mais trop grossier) |
+| 09/12/2026 | Typologie : le rang n'est appliqué qu'aux numériques très asymétriques (|asymétrie| > 10) ; centrage-réduction seul pour les autres (**décision de l'étudiant**, seuil proposé par Claude Code, R16) | Le rang neutralise les valeurs extrêmes là où elles existent ; sur les variables symétriques il n'apporte rien | Rang sur toutes les numériques (gardé comme variante de robustesse) |
+| 09/12/2026 | Notebook de typologie recentré sur le bloc du sujet : vérifications de robustesse et rééchantillonnage de la CAH retirés du notebook (**décision de l'étudiant**, R17) | Concision pour l'exposé oral ; ces tests restent documentés dans R14 et R16 | Les garder dans le notebook |
 | 08/12/2026 | `ca_export_FK` : manquants imputés par tirage empirique, comme les autres variables (**décision de l'étudiant**) | Ne plus avoir de valeurs manquantes | Laisser vide avec indicatrice de manque ; imputer 0 |
 | 08/12/2026 | Suppression des 55 doublons exacts ; `risque` / `evo_risque` imputés conditionnellement ; deux indicatrices de manque (**demandé par l'étudiant**, méthode proposée par Claude Code d'après la relecture) — **annulée en partie par la décision suivante** | Doublons ; combinaisons impossibles créées par le tirage ; manques liés à `rdv` | Garder les doublons ; tirage indépendant |
 | 08/12/2026 | Retour au traitement du binôme pour `risque`, `evo_risque`, `type_com`, `endettement`, `chgt_dir` ; seuls ajouts gardés : imputation de `ca_export_FK`, colonne `ca_export_FK_manquant`, suppression des 55 doublons ; un classeur Excel unique rassemble données et traitements (**décision de l'étudiant**, R13) | Un jeu propre simple, fidèle au travail du binôme, sans rien inventer | Garder l'imputation conditionnelle et `evo_risque_manquant` (R12) |
@@ -375,6 +421,20 @@ Source : [script de nettoyage](scripts/univarie/nettoyage_des_donnees.py), [scri
 - Seconde relecture par Claude Opus (manquants et apport du bivarié). Revérifié : 13 lignes dans des combinaisons `risque` × `evo_risque` absentes du brut (11-13/+4 : 7 ; 8-10/−3 : 3 ; 8-10/+4 : 3), créées par le tirage ; `ca_total_FL` = 1318 sur 545 lignes (valeur suivante : 206), dont 519 sans export à l'origine (valeur par défaut probable, **hypothèse**). Rapporté, non revérifié : profils non appliqués (CA < 0 : 5 ; `evo_effectif` < −1 : 2 ; export < 0 : 205 ; export > CA : 523) et règle d'`endettement` différente de celle du profil. Données non modifiées ; la partie 4 du notebook `07` est corrigée.
 - Doublons supprimés et deux corrections d'imputation appliquées au nettoyage ; 8 notebooks bivariés et la typologie relancés sans erreur (R12) (Claude Code, IA).
 - À la demande de l'étudiant, retour au nettoyage du binôme avec trois ajouts seulement (doublons, `ca_export_FK`, `ca_export_FK_manquant`) ; identité avec le fichier du binôme vérifiée par le calcul ; classeur `DATA/cleaned/base_prospect_propre.xlsx` créé ; 8 notebooks bivariés et la typologie relancés sans erreur, textes corrigés, rapports PDF régénérés (R13, remplace R12) (Claude Opus, IA).
+- Typologie vérifiée et complétée : chiffres du texte contrôlés et deux erreurs corrigées ; profils de la CAH caractérisés côte à côte avec K-means ; CAH refaite sur 3 autres échantillons ; robustesse testée sur 7 variantes de préparation ; analyses rédigées pour chaque tableau et graphique ; notebook exécuté sans erreur (41 cellules, 12 figures) (R14) (Claude Opus, IA).
+
+### 09/12/2026
+- Section 1 de la typologie complétée à la demande de l'étudiant : tableaux et histogrammes avant / après traitement, modalités rares, ACP avec la barre des 80 % de variance (R15) (Claude Code, IA).
+- Rang limité aux variables asymétriques à la demande de l'étudiant, avant/après des variables avec et sans rang, notebook allégé, typologie relancée et textes réécrits (R16) (Claude Code, IA). Une première délégation à Claude Opus a été arrêtée avant toute modification, à la demande de l'étudiant (quota).
+- Notebook de typologie recentré sur le bloc du sujet : sections de robustesse et d'échantillonnage retirées, tableaux et graphiques redondants supprimés (R17) (Claude Code, IA).
+
+### 10/12/2026
+- Notebook de typologie (tableau et carte des départements, section 6) : le filtre « 3 plus extrêmes par profil, avec au moins 200 entreprises » est remplacé, à la demande de l'étudiant, par un critère de déséquilibre : on garde **tous** les départements où un profil dépasse 50 % des entreprises, sans effectif minimum (colonne « entreprises » pour juger la fiabilité). Résultat : 11 départements sur 88 — profil 1 : 75 et 92 (50,6 % et 50,7 %) ; profil 2 : 78 (50,3 %), 67 (65,1 %), 68 (63,9 %) ; profil 3 : 12, 65, 15, 46, 9 et **48** (56,6 %, 166 entreprises, absent de l'ancien tableau à cause du seuil de 200). Le seuil de 50 % est un choix proposé par Claude (hypothèse : pas de critère donné par l'étudiant). Le texte d'analyse de la section 6 n'est pas encore revu.
+- Page Notion « Typologie des entreprises », section 4 : les quatre graphiques de profils (risque, forme juridique, actionnaire, activité, avec barre « Ensemble ») sont remplacés par trois graphiques sans barre « Ensemble » : `risque` (variable brute), `exporte` et `actionnaire` ; légendes et notes de lecture réécrites (chaque profil totalise 100 %). Les images viennent des sorties du notebook (aucun fichier image ajouté au projet). Une suppression a un instant fusionné un titre avec une ligne de texte ; annulée et corrigée, page relue (Claude Code, IA).
+- Notebook de typologie (section 4) : graphiques en barres des profils limités à `actionnaire` et `exporte` (variables catégorielles qui construisent le plus la composante 1 : 11,3 % et 10,4 % de l'axe) et `risque` en variable brute (et non `risque_rang`, dominante de la composante 2) ; `forme_jur_simpl` et `activite` retirées des graphiques (demande de l'étudiant) ; les catégorielles ne portent que 0,5 % de la composante 2 au total (Claude Code, IA).
+- Notebook de typologie : le nuage de points K-means / CAH a été essayé sur trois plans (1-2, 1-3, 2-3), puis remis sur le seul plan des composantes 1-2 à la demande de l'étudiant ; texte d'analyse remis en conséquence (cellule à relancer) (Claude Code, IA).
+- Page Notion « Application BI » : textes de la typologie raccourcis ; nouvelle partie **« Analyses bivariées »** à l'accueil avec trois sous-pages (numérique × numérique, catégorielle × numérique : « À traiter. » ; catégorielle × catégorielle : remplie). La page catégorielle reprend, pour `code_cr` × `dept`, `dept` × `type_com`, `forme_jur_simpl` × `actionnaire` et `risque` × `evo_risque`, un tableau (lignes, χ², p, V, fiabilité), un graphique, une lecture et une conclusion. Chiffres recalculés sur les données nettoyées (108 521 lignes) : V = 0,998 ; 0,298 ; 0,235 (corrigé 0,234) ; 0,229 (ρ de Spearman 0,213, τ-b 0,188, γ 0,302). Les quatre graphiques sont des images générées hors du projet (aucun fichier image dans le dépôt). **Incident :** pendant la mise en forme, le contenu de la page d'accueil a été effacé par erreur puis restauré en entier (annulations) ; titre et contenu revérifiés. **Écart non résolu :** R8 donne 14,07 % pour la classe 7 et V = 0,052 à 0,096 pour `rdv`, alors que le recalcul donne 14,03 % et `risque` × `rdv` V = 0,037 (n = 108 521 contre 108 576) : R8 date d'avant la suppression des doublons, à mettre à jour après relance des notebooks (Claude Code, IA).
+- Explications à l'étudiant (K-means, inertie, silhouette, ARI, stabilité, traitement des variables catégorielles, lecture du χ² et de V) et **vidéo** [`video/Choisir_k_inertie_silhouette_ARI.mp4`](video/Choisir_k_inertie_silhouette_ARI.mp4) (6 min 29, voix de synthèse Yvette), refaite après deux erreurs : pas-à-pas de Lloyd ajouté, une seule moitié comparée à la référence (5 tirages, comme `criteres_k`), cas du point à silhouette négative sur k = 5 (Claude Code, IA).
 
 ---
 
@@ -407,3 +467,6 @@ Source : [script de nettoyage](scripts/univarie/nettoyage_des_donnees.py), [scri
 | 08/12/2026 | Claude Opus (Anthropic) | Seconde relecture : valeurs manquantes restantes et apport de l'analyse bivariée |
 | 08/12/2026 | Claude Code (Anthropic) | Dédoublonnage, imputation conditionnelle, indicatrices de manque et mise à jour des analyses (R12) |
 | 08/12/2026 | Claude Opus (Anthropic) | Retour au nettoyage du binôme avec trois ajouts, classeur Excel `base_prospect_propre.xlsx`, mise à jour des analyses (R13) |
+| 08/12/2026 | Claude Opus (Anthropic) | Vérification de la typologie, caractérisation des profils de la CAH, tests de robustesse, fonctions associées dans `outils_clustering.py` et analyses rédigées (R14) |
+| 09/12/2026 | Claude Code (Anthropic) | Affichage de la préparation des variables et de l'ACP dans le notebook de typologie (R15) |
+| 10/12/2026 | Claude Code (Anthropic) | Explications K-means / silhouette / ARI / χ², vidéo avec voix de synthèse Yvette (edge-tts) et page Notion « Analyses bivariées » (catégorielle × catégorielle) |
